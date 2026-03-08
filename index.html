@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Munro Gaelic Pronunciation Quiz</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --card: #16213e;
+    --accent: #0f3460;
+    --highlight: #e94560;
+    --text: #eee;
+    --muted: #8899aa;
+    --correct: #2ecc71;
+    --wrong: #e74c3c;
+    --gold: #f39c12;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 1rem; }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+  }
+  header h1 {
+    font-size: 1.8rem;
+    background: linear-gradient(135deg, #e94560, #f39c12);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p { color: var(--muted); margin-top: .5rem; font-size: .95rem; }
+
+  /* Mode selector */
+  .mode-bar {
+    display: flex;
+    gap: .5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 1.5rem 0;
+  }
+  .mode-btn {
+    padding: .6rem 1.2rem;
+    border: 2px solid var(--accent);
+    border-radius: 2rem;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-size: .9rem;
+    transition: all .2s;
+  }
+  .mode-btn:hover, .mode-btn.active {
+    background: var(--highlight);
+    border-color: var(--highlight);
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    padding: .8rem 1.2rem;
+    border-radius: .8rem;
+    margin-bottom: 1.5rem;
+    font-size: .9rem;
+  }
+  .stats .score { color: var(--correct); font-weight: bold; }
+  .stats .streak { color: var(--gold); }
+
+  /* Progress bar */
+  .progress-wrap {
+    height: 6px;
+    background: var(--accent);
+    border-radius: 3px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--highlight), var(--gold));
+    transition: width .4s ease;
+    border-radius: 3px;
+  }
+
+  /* Question card */
+  .q-card {
+    background: var(--card);
+    border-radius: 1rem;
+    padding: 2rem;
+    margin-bottom: 1rem;
+  }
+  .q-label {
+    color: var(--muted);
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-bottom: .5rem;
+  }
+  .q-text {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: .3rem;
+  }
+  .q-gaelic {
+    font-size: 1.8rem;
+    font-style: italic;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+  .q-sub {
+    color: var(--muted);
+    font-size: .85rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: .6rem; }
+  .opt-btn {
+    display: block;
+    width: 100%;
+    padding: 1rem 1.2rem;
+    background: var(--accent);
+    border: 2px solid transparent;
+    border-radius: .7rem;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1rem;
+    text-align: left;
+    transition: all .2s;
+  }
+  .opt-btn:hover:not(.answered) {
+    border-color: var(--highlight);
+    transform: translateX(4px);
+  }
+  .opt-btn.correct {
+    border-color: var(--correct);
+    background: rgba(46,204,113,.15);
+  }
+  .opt-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(231,76,60,.15);
+  }
+  .opt-btn.answered { cursor: default; }
+
+  /* Explanation */
+  .explanation {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: rgba(255,255,255,.05);
+    border-radius: .7rem;
+    border-left: 3px solid var(--gold);
+    font-size: .9rem;
+    line-height: 1.5;
+    display: none;
+  }
+  .explanation.show { display: block; }
+
+  /* Next button */
+  .next-btn {
+    display: none;
+    width: 100%;
+    padding: 1rem;
+    margin-top: 1rem;
+    background: var(--highlight);
+    border: none;
+    border-radius: .7rem;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .1s;
+  }
+  .next-btn:hover { transform: scale(1.02); }
+  .next-btn.show { display: block; }
+
+  /* Results screen */
+  .results {
+    text-align: center;
+    padding: 3rem 1rem;
+  }
+  .results h2 { font-size: 2rem; margin-bottom: 1rem; }
+  .results .big-score {
+    font-size: 4rem;
+    font-weight: bold;
+    background: linear-gradient(135deg, var(--correct), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .results p { color: var(--muted); margin: .5rem 0; }
+  .results .restart-btn {
+    margin-top: 2rem;
+    padding: .8rem 2rem;
+    background: var(--highlight);
+    border: none;
+    border-radius: 2rem;
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .results .restart-btn:hover { opacity: .9; }
+
+  /* Setup screen */
+  .setup {
+    text-align: center;
+    padding: 2rem 1rem;
+  }
+  .setup label {
+    display: block;
+    color: var(--muted);
+    margin-bottom: .3rem;
+    font-size: .9rem;
+  }
+  .setup select, .setup input[type=number] {
+    padding: .5rem 1rem;
+    background: var(--accent);
+    border: 1px solid var(--muted);
+    border-radius: .5rem;
+    color: var(--text);
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    width: 200px;
+  }
+  .setup .start-btn {
+    display: block;
+    margin: 1.5rem auto 0;
+    padding: .8rem 3rem;
+    background: var(--highlight);
+    border: none;
+    border-radius: 2rem;
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  /* Region filter */
+  .filter-bar {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 1rem 0;
+  }
+  .filter-chip {
+    padding: .3rem .8rem;
+    border: 1px solid var(--accent);
+    border-radius: 1rem;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: .8rem;
+  }
+  .filter-chip.active { background: var(--accent); color: var(--text); }
+
+  /* Walkhighlands link */
+  .wh-link {
+    display: inline-block;
+    margin-top: .5rem;
+    color: var(--gold);
+    font-size: .85rem;
+    text-decoration: none;
+  }
+  .wh-link:hover { text-decoration: underline; }
+
+  /* Responsive */
+  @media (max-width: 500px) {
+    .q-gaelic { font-size: 1.4rem; }
+    .q-text { font-size: 1.2rem; }
+    header h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Munro Gaelic Pronunciation Quiz</h1>
+    <p>Learn the Gaelic names and pronunciation of Scotland's 282 Munros</p>
+  </header>
+
+  <!-- Setup Screen -->
+  <div id="setup" class="setup">
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="mixed" onclick="selectMode(this)">Mixed</button>
+      <button class="mode-btn" data-mode="pronunciation" onclick="selectMode(this)">Pronunciation</button>
+      <button class="mode-btn" data-mode="matching" onclick="selectMode(this)">Name Matching</button>
+      <button class="mode-btn" data-mode="meaning" onclick="selectMode(this)">Meanings</button>
+      <button class="mode-btn" data-mode="vocabulary" onclick="selectMode(this)">Vocabulary</button>
+    </div>
+
+    <label for="numQ">Number of questions</label>
+    <select id="numQ">
+      <option value="10">10</option>
+      <option value="20" selected>20</option>
+      <option value="50">50</option>
+      <option value="100">100</option>
+      <option value="282">All (282)</option>
+    </select>
+
+    <br>
+
+    <label for="regionFilter">Region (optional)</label>
+    <select id="regionFilter">
+      <option value="">All regions</option>
+    </select>
+
+    <button class="start-btn" onclick="startQuiz()">Start Quiz</button>
+
+    <p style="margin-top:2rem; color:var(--muted); font-size:.8rem;">
+      Pronunciations are approximations based on standard Scottish Gaelic.<br>
+      For native speaker audio, visit
+      <a href="https://www.walkhighlands.co.uk/munros/pronunciation" target="_blank" style="color:var(--gold)">Walkhighlands</a>.
+    </p>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quiz" style="display:none">
+    <div class="stats">
+      <span>Q <span id="qNum">1</span> / <span id="qTotal">20</span></span>
+      <span class="score">Score: <span id="score">0</span></span>
+      <span class="streak">Streak: <span id="streak">0</span></span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progress" style="width:0%"></div>
+    </div>
+    <div class="q-card" id="questionCard"></div>
+    <div class="explanation" id="explanation"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Question</button>
+  </div>
+
+  <!-- Results Screen -->
+  <div id="results" style="display:none"></div>
+</div>
+
+<script src="munros.js"></script>
+<script>
+// Quiz state
+let quizMode = 'mixed';
+let questions = [];
+let currentQ = 0;
+let score = 0;
+let streak = 0;
+let maxStreak = 0;
+let answered = false;
+
+// Populate region filter
+const regions = [...new Set(MUNROS.map(m => m.region))].sort();
+const regionSel = document.getElementById('regionFilter');
+regions.forEach(r => {
+  const opt = document.createElement('option');
+  opt.value = r;
+  opt.textContent = r;
+  regionSel.appendChild(opt);
+});
+
+function selectMode(btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  quizMode = btn.dataset.mode;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickRandom(arr, n, exclude) {
+  const filtered = arr.filter(x => x !== exclude);
+  return shuffle(filtered).slice(0, n);
+}
+
+function generateQuestion(munro, mode) {
+  const pool = QUIZ_MUNROS;
+
+  if (mode === 'pronunciation') {
+    // Given Gaelic name, pick the correct phonetic pronunciation
+    const wrongPhonetics = pickRandom(pool, 3, munro).map(m => m.phonetic);
+    const options = shuffle([
+      { text: munro.phonetic, correct: true },
+      ...wrongPhonetics.map(p => ({ text: p, correct: false }))
+    ]);
+    return {
+      type: 'pronunciation',
+      label: 'How is this pronounced?',
+      gaelic: munro.gaelic,
+      subtext: `(${munro.name}, ${munro.height}m)`,
+      options,
+      explanation: `<strong>${munro.gaelic}</strong> is pronounced <strong>${munro.phonetic}</strong>.<br>It means "${munro.meaning}".`,
+      munro
+    };
+  }
+
+  if (mode === 'matching') {
+    // Given Gaelic name, pick the correct anglicised name
+    const wrongNames = pickRandom(pool, 3, munro).map(m => m.name);
+    const options = shuffle([
+      { text: munro.name, correct: true },
+      ...wrongNames.map(n => ({ text: n, correct: false }))
+    ]);
+    return {
+      type: 'matching',
+      label: 'Which hill is this?',
+      gaelic: munro.gaelic,
+      subtext: `Height: ${munro.height}m | Region: ${munro.region}`,
+      options,
+      explanation: `<strong>${munro.gaelic}</strong> is <strong>${munro.name}</strong> (${munro.height}m).<br>Pronounced: ${munro.phonetic}`,
+      munro
+    };
+  }
+
+  if (mode === 'meaning') {
+    // Given a hill name, pick the correct meaning
+    const wrongMeanings = pickRandom(pool, 3, munro).map(m => m.meaning);
+    const options = shuffle([
+      { text: munro.meaning, correct: true },
+      ...wrongMeanings.map(m => ({ text: m, correct: false }))
+    ]);
+    return {
+      type: 'meaning',
+      label: 'What does this name mean?',
+      gaelic: munro.gaelic,
+      subtext: `${munro.name} (${munro.height}m)`,
+      options,
+      explanation: `<strong>${munro.gaelic}</strong> (${munro.name}) means "<strong>${munro.meaning}</strong>".<br>Pronounced: ${munro.phonetic}`,
+      munro
+    };
+  }
+
+  if (mode === 'vocabulary') {
+    const vocab = GAELIC_VOCABULARY[Math.floor(Math.random() * GAELIC_VOCABULARY.length)];
+    const wrongMeanings = pickRandom(
+      GAELIC_VOCABULARY.filter(v => v !== vocab), 3, null
+    ).map(v => v.meaning);
+    const options = shuffle([
+      { text: vocab.meaning, correct: true },
+      ...wrongMeanings.map(m => ({ text: m, correct: false }))
+    ]);
+    return {
+      type: 'vocabulary',
+      label: 'What does this Gaelic word mean?',
+      gaelic: vocab.word,
+      subtext: `Pronounced: ${vocab.phonetic}`,
+      options,
+      explanation: `<strong>${vocab.word}</strong> means "<strong>${vocab.meaning}</strong>" (pronounced: ${vocab.phonetic}).`,
+      munro: null
+    };
+  }
+}
+
+function startQuiz() {
+  const numQ = parseInt(document.getElementById('numQ').value);
+  const region = document.getElementById('regionFilter').value;
+
+  let pool = QUIZ_MUNROS;
+  if (region) pool = pool.filter(m => m.region === region);
+
+  if (pool.length < 4) {
+    alert('Not enough hills in this region for a quiz. Choose a different region or "All regions".');
+    return;
+  }
+
+  const shuffled = shuffle(pool);
+  const selected = shuffled.slice(0, Math.min(numQ, shuffled.length));
+
+  const modes = quizMode === 'mixed'
+    ? ['pronunciation', 'matching', 'meaning']
+    : [quizMode];
+
+  questions = selected.map(munro => {
+    const mode = modes[Math.floor(Math.random() * modes.length)];
+    return generateQuestion(munro, mode);
+  });
+
+  // If vocabulary mode, generate from vocab list instead
+  if (quizMode === 'vocabulary') {
+    questions = [];
+    for (let i = 0; i < numQ; i++) {
+      questions.push(generateQuestion(null, 'vocabulary'));
+    }
+  }
+
+  currentQ = 0;
+  score = 0;
+  streak = 0;
+  maxStreak = 0;
+  answered = false;
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  document.getElementById('qTotal').textContent = questions.length;
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  answered = false;
+
+  document.getElementById('qNum').textContent = currentQ + 1;
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('progress').style.width =
+    ((currentQ / questions.length) * 100) + '%';
+
+  const card = document.getElementById('questionCard');
+  let html = `
+    <div class="q-label">${q.label}</div>
+    <div class="q-gaelic">${q.gaelic}</div>
+    <div class="q-sub">${q.subtext || ''}</div>
+  `;
+
+  if (q.munro) {
+    const slug = whSlug(q.munro.name);
+    html += `
+      <a class="wh-link" href="https://www.walkhighlands.co.uk/munros/${slug}" target="_blank" rel="noopener">
+        Native speaker audio on Walkhighlands &rarr;
+      </a>
+      <br><br>
+    `;
+  }
+
+  html += '<div class="options">';
+  q.options.forEach((opt, i) => {
+    html += `<button class="opt-btn" data-idx="${i}" onclick="answer(this, ${opt.correct})">${opt.text}</button>`;
+  });
+  html += '</div>';
+
+  card.innerHTML = html;
+
+  document.getElementById('explanation').classList.remove('show');
+  document.getElementById('explanation').innerHTML = '';
+  document.getElementById('nextBtn').classList.remove('show');
+}
+
+function answer(btn, isCorrect) {
+  if (answered) return;
+  answered = true;
+
+  // Mark all buttons
+  const buttons = document.querySelectorAll('.opt-btn');
+  buttons.forEach(b => {
+    b.classList.add('answered');
+    const idx = parseInt(b.dataset.idx);
+    if (questions[currentQ].options[idx].correct) {
+      b.classList.add('correct');
+    }
+  });
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    score++;
+    streak++;
+    if (streak > maxStreak) maxStreak = streak;
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+  }
+
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+
+  // Show explanation
+  const exp = document.getElementById('explanation');
+  exp.innerHTML = questions[currentQ].explanation;
+  exp.classList.add('show');
+
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    showResults();
+    return;
+  }
+  renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quiz').style.display = 'none';
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+
+  const pct = Math.round((score / questions.length) * 100);
+  let grade = '';
+  if (pct >= 90) grade = 'Sgoinneil! (Excellent!)';
+  else if (pct >= 70) grade = 'Glè mhath! (Very good!)';
+  else if (pct >= 50) grade = 'Ceart gu leòr! (Fair enough!)';
+  else grade = 'Feuch a-rithist! (Try again!)';
+
+  res.innerHTML = `
+    <div class="results">
+      <h2>${grade}</h2>
+      <div class="big-score">${pct}%</div>
+      <p>${score} / ${questions.length} correct</p>
+      <p>Best streak: ${maxStreak}</p>
+      <p style="margin-top:1rem">
+        <a href="https://www.walkhighlands.co.uk/munros/pronunciation" target="_blank"
+           style="color:var(--gold)">
+          Practice with native speaker recordings on Walkhighlands
+        </a>
+      </p>
+      <button class="restart-btn" onclick="restart()">Play Again</button>
+      <button class="restart-btn" style="background:var(--accent);margin-left:.5rem" onclick="backToSetup()">Change Settings</button>
+    </div>
+  `;
+}
+
+function restart() {
+  currentQ = 0;
+  score = 0;
+  streak = 0;
+  maxStreak = 0;
+  questions = shuffle(questions).map(q => {
+    // Reshuffle options
+    q.options = shuffle(q.options);
+    return q;
+  });
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  document.getElementById('qTotal').textContent = questions.length;
+  renderQuestion();
+}
+
+function backToSetup() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+}
+
+// Generate Walkhighlands URL slug from English hill name
+// e.g. "Ben Nevis" -> "ben-nevis", "Beinn a' Bheithir - Sgòrr Dhearg" -> "beinn-a-bheithir-sgorr-dhearg"
+function whSlug(name) {
+  return name
+    .toLowerCase()
+    .replace(/[àáâã]/g, 'a').replace(/[èéêë]/g, 'e')
+    .replace(/[ìíîï]/g, 'i').replace(/[òóôõ]/g, 'o')
+    .replace(/[ùúûü]/g, 'u').replace(/[ý]/g, 'y')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && answered) {
+    nextQuestion();
+    return;
+  }
+  if (!answered && e.key >= '1' && e.key <= '4') {
+    const idx = parseInt(e.key) - 1;
+    const btn = document.querySelectorAll('.opt-btn')[idx];
+    if (btn) btn.click();
+  }
+});
+</script>
+</body>
+</html>
